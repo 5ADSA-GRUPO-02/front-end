@@ -54,7 +54,7 @@ export default function SplashScreen({ onFinish }) {
           <Text style={styles.logoConnect}>Connect</Text>
         </View>
 
-        <Text style={styles.slogan}>Conectando pessoas. Salvando vidas.</Text>
+        <Text style={styles.slogan}>Conectando corações, abastecendo vidas!</Text>
       </Animated.View>
     </View>
   );

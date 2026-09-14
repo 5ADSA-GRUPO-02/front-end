@@ -35,6 +35,17 @@ npx expo install --fix
 npx expo start -c
 
 
+### Caso queira utilizar o --tunnel, baixar as dependencias a seguir:
+npm install --global @expo/ngrok@^4.1.0
+
+## Caso a dependencia a cima nao funcionar, instale a dependencia a baixo
+npm install --save-dev @expo/ngrok@^4.1.0
+
+### Apos isso inicie o projeto com o tunnel
+npx expo start --tunnel
+
+
+
 
 
 
