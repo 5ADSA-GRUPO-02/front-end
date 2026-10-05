@@ -41,6 +41,9 @@ npm install --global @expo/ngrok@^4.1.0
 ## Caso a dependencia a cima nao funcionar, instale a dependencia a baixo
 npm install --save-dev @expo/ngrok@^4.1.0
 
+## Caso nao funcione instale esse abaixo
+npm install ngrok -g
+
 ### Apos isso inicie o projeto com o tunnel
 npx expo start --tunnel
 
