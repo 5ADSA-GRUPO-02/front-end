@@ -26,7 +26,12 @@ npx expo start
 ### Se estiver com expo 54, instale a versão 57 ou vice-versa
 
 #### Atualizar dependência
-npx expo install expo@^57.0.0
+npx expo install expo@^58.0.0
+
+#### Verificar dependências
+npx expo install --check
+
+npx expo install -- --legacy-peer-deps
 
 #### Corrigir dependências
 npx expo install --fix

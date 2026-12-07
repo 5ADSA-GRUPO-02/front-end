@@ -6,288 +6,458 @@ import {
   Pressable,
   StyleSheet,
   StatusBar,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
+const TOTAL_STEPS = 3;
+
 export default function CadastroScreen() {
-  const [tipoUsuario, setTipoUsuario] = useState("doador");
+  const [currentStep] = useState(1);
+
+  // Dados pessoais
+  const [nomeCompleto, setNomeCompleto] = useState("");
+  const [nomeSocial, setNomeSocial] = useState("");
+  const [dataNascimento, setDataNascimento] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [confirmarSenha, setConfirmarSenha] = useState("");
+  const [showSenha, setShowSenha] = useState(false);
+  const [showConfirmarSenha, setShowConfirmarSenha] = useState(false);
 
   const handleContinuar = () => {
-    if (tipoUsuario === "doador") {
-      router.push("/cadastroDoador");
-    }else if (tipoUsuario === "hemocentro") {
-      router.push("/cadastroHemo");
+    if (!nomeCompleto.trim() || !dataNascimento.trim() || !cpf.trim() || !telefone.trim() || !email.trim() || !senha.trim()) {
+      Alert.alert("Campos obrigatórios", "Por favor, preencha todos os campos obrigatórios para continuar.");
+      return;
     }
+
+    if (senha.length < 8) {
+      Alert.alert("Senha curta", "A senha deve conter no mínimo 8 caracteres.");
+      return;
+    }
+
+    if (senha !== confirmarSenha) {
+      Alert.alert("Senhas divergentes", "A confirmação de senha precisa ser igual à senha digitada.");
+      return;
+    }
+
+    // Converte DD/MM/AAAA para YYYY-MM-DD
+    let dataIso = dataNascimento;
+    const parts = dataNascimento.split("/");
+    if (parts.length === 3 && parts[2].length === 4) {
+      dataIso = `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+
+    router.push({
+      pathname: "/cadastroDoador",
+      params: {
+        nome_completo: nomeCompleto.trim(),
+        nome_social: nomeSocial.trim(),
+        data_nascimento: dataIso,
+        cpf: cpf.trim(),
+        telefone: telefone.trim(),
+        email: email.trim(),
+        senha: senha,
+      },
+    });
+  };
+
+  // ── Formatar CPF: 000.000.000-00 ──
+  const formatCpf = (text) => {
+    const digits = text.replace(/\D/g, "").slice(0, 11);
+    let formatted = digits;
+    if (digits.length > 9) {
+      formatted = `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+    } else if (digits.length > 6) {
+      formatted = `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+    } else if (digits.length > 3) {
+      formatted = `${digits.slice(0, 3)}.${digits.slice(3)}`;
+    }
+    setCpf(formatted);
+  };
+
+  // ── Formatar Data: DD/MM/AAAA ──
+  const formatData = (text) => {
+    const digits = text.replace(/\D/g, "").slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 4) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    }
+    setDataNascimento(formatted);
+  };
+
+  // ── Formatar Telefone: (00) 00000-0000 ──
+  const formatTelefone = (text) => {
+    const digits = text.replace(/\D/g, "").slice(0, 11);
+    let formatted = digits;
+    if (digits.length > 7) {
+      formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+    } else if (digits.length > 2) {
+      formatted = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+    } else if (digits.length > 0) {
+      formatted = `(${digits}`;
+    }
+    setTelefone(formatted);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F4F7FA" />
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      <View style={styles.content}>
-        <View style={styles.header}>
-          <View style={styles.logoIconBox}>
-            <MaterialCommunityIcons
-              name="heart-pulse"
-              size={28}
-              color="#A72730"
-            />
-          </View>
-          <View style={styles.logoRow}>
-            <Text style={styles.logoHemo}>Hemo</Text>
-            <Text style={styles.logoConnect}>Connect</Text>
-          </View>
+      {/* ── Header com progresso ── */}
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
+          <Text style={styles.stepLabel}>Dados Pessoais</Text>
+          <Text style={styles.stepCounter}>Passo {currentStep} de {TOTAL_STEPS}</Text>
         </View>
-
-        <View style={styles.titleSection}>
-          <Text style={styles.title}>Vamos começar</Text>
-          <Text style={styles.subtitle}>
-            Como você deseja utilizar o HemoConnect?
-          </Text>
-        </View>
-
-        <View style={styles.optionsContainer}>
-          <Pressable
+        {/* Barra de progresso */}
+        <View style={styles.progressTrack}>
+          <View
             style={[
-              styles.card,
-              tipoUsuario === "doador" ? styles.cardSelected : styles.cardUnselected,
+              styles.progressFill,
+              { width: `${(currentStep / TOTAL_STEPS) * 100}%` },
             ]}
-            onPress={() => setTipoUsuario("doador")}
-          >
-            <View style={styles.cardTopRow}>
-              <View
-                style={[
-                  styles.cardIconBox,
-                  tipoUsuario === "doador"
-                    ? styles.iconBoxActive
-                    : styles.iconBoxInactive,
-                ]}
-              >
-                <MaterialCommunityIcons
-                  name="account-outline"
-                  size={24}
-                  color={tipoUsuario === "doador" ? "#FFFFFF" : "#1D3557"}
-                />
-              </View>
-
-              {tipoUsuario === "doador" && (
-                <View style={styles.checkBadge}>
-                  <MaterialCommunityIcons
-                    name="check"
-                    size={14}
-                    color="#FFFFFF"
-                  />
-                </View>
-              )}
-            </View>
-
-            <Text style={styles.cardTitle}>Sou Doador</Text>
-            <Text style={styles.cardDescription}>
-              Quero encontrar hemocentros e realizar doações.
-            </Text>
-          </Pressable>
-
-          {/* Card Hemocentro */}
-          <Pressable
-            style={[
-              styles.card,
-              tipoUsuario === "hemocentro" ? styles.cardSelected : styles.cardUnselected,
-            ]}
-            onPress={() => setTipoUsuario("hemocentro")}
-          >
-            <View style={styles.cardTopRow}>
-              <View
-                style={[
-                  styles.cardIconBox,
-                  tipoUsuario === "hemocentro"
-                    ? styles.iconBoxActive
-                    : styles.iconBoxInactive,
-                ]}
-              >
-                <MaterialCommunityIcons
-                  name="hospital-building"
-                  size={24}
-                  color={tipoUsuario === "hemocentro" ? "#FFFFFF" : "#1D3557"}
-                />
-              </View>
-
-              {tipoUsuario === "hemocentro" && (
-                <View style={styles.checkBadge}>
-                  <MaterialCommunityIcons
-                    name="check"
-                    size={14}
-                    color="#FFFFFF"
-                  />
-                </View>
-              )}
-            </View>
-
-            <Text style={styles.cardTitle}>Sou Hemocentro</Text>
-            <Text style={styles.cardDescription}>
-              Quero gerenciar estoque, campanhas e doadores.
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* Rodapé: Botão Continuar e Link */}
-        <View style={styles.footer}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.buttonPrimary,
-              pressed && styles.buttonPressed,
-            ]}
-            onPress={handleContinuar}
-          >
-            <Text style={styles.buttonPrimaryText}>Continuar</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.back()}
-            style={styles.linkButton}
-          >
-            <Text style={styles.linkText}>Já tenho conta</Text>
-          </Pressable>
+          />
         </View>
       </View>
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.flex}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* ── Título da seção ── */}
+          <Text style={styles.sectionTitle}>Sobre você</Text>
+
+          {/* Nome completo */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Nome completo</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="Aluno Sptech"
+              placeholderTextColor="#94A3B8"
+              value={nomeCompleto}
+              onChangeText={setNomeCompleto}
+              autoCapitalize="words"
+              accessibilityLabel="Nome completo"
+            />
+          </View>
+
+          {/* Nome social */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Nome social</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="Como prefere ser chamado (opcional)"
+              placeholderTextColor="#94A3B8"
+              value={nomeSocial}
+              onChangeText={setNomeSocial}
+              autoCapitalize="words"
+              accessibilityLabel="Nome social"
+            />
+          </View>
+
+          {/* Data de nascimento */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Data de nascimento</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="DD/MM/AAAA"
+              placeholderTextColor="#94A3B8"
+              value={dataNascimento}
+              onChangeText={formatData}
+              keyboardType="numeric"
+              maxLength={10}
+              accessibilityLabel="Data de nascimento"
+            />
+          </View>
+
+          {/* CPF + Telefone em linha */}
+          <View style={styles.rowGroup}>
+            <View style={[styles.inputGroup, styles.halfLeft]}>
+              <Text style={styles.inputLabel}>CPF</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="000.000.000-00"
+                placeholderTextColor="#94A3B8"
+                value={cpf}
+                onChangeText={formatCpf}
+                keyboardType="numeric"
+                maxLength={14}
+                accessibilityLabel="CPF"
+              />
+            </View>
+            <View style={[styles.inputGroup, styles.halfRight]}>
+              <Text style={styles.inputLabel}>Telefone</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="(00) 00000-0000"
+                placeholderTextColor="#94A3B8"
+                value={telefone}
+                onChangeText={formatTelefone}
+                keyboardType="phone-pad"
+                maxLength={15}
+                accessibilityLabel="Telefone"
+              />
+            </View>
+          </View>
+
+          {/* E-mail */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>E-mail</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="aluno@sptech.school"
+              placeholderTextColor="#94A3B8"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              accessibilityLabel="E-mail"
+            />
+          </View>
+
+          {/* Senha */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Senha</Text>
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={styles.passwordInput}
+                placeholder="••••••••"
+                placeholderTextColor="#94A3B8"
+                value={senha}
+                onChangeText={setSenha}
+                secureTextEntry={!showSenha}
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Senha"
+              />
+              <Pressable
+                hitSlop={12}
+                style={styles.eyeButton}
+                onPress={() => setShowSenha(!showSenha)}
+                accessibilityLabel={showSenha ? "Ocultar senha" : "Mostrar senha"}
+              >
+                <MaterialCommunityIcons
+                  name={showSenha ? "eye-outline" : "eye-off-outline"}
+                  size={22}
+                  color="#8E9DAE"
+                />
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Confirmar senha */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Confirmar senha</Text>
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={styles.passwordInput}
+                placeholder="••••••••"
+                placeholderTextColor="#94A3B8"
+                value={confirmarSenha}
+                onChangeText={setConfirmarSenha}
+                secureTextEntry={!showConfirmarSenha}
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Confirmar senha"
+              />
+              <Pressable
+                hitSlop={12}
+                style={styles.eyeButton}
+                onPress={() => setShowConfirmarSenha(!showConfirmarSenha)}
+                accessibilityLabel={showConfirmarSenha ? "Ocultar confirmação" : "Mostrar confirmação"}
+              >
+                <MaterialCommunityIcons
+                  name={showConfirmarSenha ? "eye-outline" : "eye-off-outline"}
+                  size={22}
+                  color="#8E9DAE"
+                />
+              </Pressable>
+            </View>
+          </View>
+
+          {/* ── Rodapé ── */}
+          <View style={styles.footer}>
+            {/* Botão Continuar */}
+            <Pressable
+              style={({ pressed }) => [
+                styles.buttonPrimary,
+                pressed && styles.buttonPressed,
+              ]}
+              onPress={handleContinuar}
+              accessibilityRole="button"
+              accessibilityLabel="Continuar"
+            >
+              <Text style={styles.buttonPrimaryText}>Continuar</Text>
+            </Pressable>
+
+            {/* Link Voltar */}
+            <Pressable
+              onPress={() => router.back()}
+              style={styles.linkButton}
+              accessibilityRole="button"
+              accessibilityLabel="Voltar"
+            >
+              <Text style={styles.linkText}>Voltar</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    backgroundColor: "#F4F7FA",
+    backgroundColor: "#FFFFFF",
   },
-  content: {
+  flex: {
     flex: 1,
-    paddingHorizontal: 24,
-    justifyContent: "space-between",
-    paddingTop: 16,
-    paddingBottom: 24,
   },
+
+  // ── Header ──
   header: {
-    alignItems: "center",
-    marginTop: 12,
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
   },
-  logoIconBox: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: "#FCECEF",
-    borderWidth: 1.5,
-    borderColor: "#FADCE2",
-    justifyContent: "center",
+  headerTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 10,
-    shadowColor: "#A72730",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
   },
-  logoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  logoHemo: {
-    fontSize: 24,
-    fontWeight: "800",
+  stepLabel: {
+    fontSize: 14,
+    fontWeight: "700",
     color: "#A72730",
-    letterSpacing: -0.5,
   },
-  logoConnect: {
-    fontSize: 24,
+  stepCounter: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: "#94A3B8",
+  },
+  progressTrack: {
+    height: 4,
+    backgroundColor: "#E2E8F0",
+    borderRadius: 2,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: "#A72730",
+    borderRadius: 2,
+  },
+
+  // ── Conteúdo ──
+  scrollContent: {
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 32,
+    backgroundColor: "#F4F7FA",
+    flexGrow: 1,
+  },
+  sectionTitle: {
+    fontSize: 22,
     fontWeight: "800",
     color: "#1D3557",
-    letterSpacing: -0.5,
-  },
-  titleSection: {
-    marginTop: 28,
+    letterSpacing: -0.3,
     marginBottom: 20,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#1D3557",
-    letterSpacing: -0.5,
-    marginBottom: 6,
-  },
-  subtitle: {
-    fontSize: 14.5,
-    color: "#64748B",
-    fontWeight: "500",
-  },
-  optionsContainer: {
-    gap: 16,
-    flex: 1,
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    padding: 20,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  cardSelected: {
-    borderWidth: 2,
-    borderColor: "#A72730",
-  },
-  cardUnselected: {
-    borderWidth: 2,
-    borderColor: "#FFFFFF",
-  },
-  cardTopRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+
+  // ── Campos ──
+  inputGroup: {
     marginBottom: 16,
   },
-  cardIconBox: {
-    width: 46,
-    height: 46,
+  inputLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#1E293B",
+    marginBottom: 6,
+  },
+  textInput: {
+    height: 52,
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 16,
+    fontSize: 15,
+    color: "#1E293B",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+
+  // CPF + Telefone em linha
+  rowGroup: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  halfLeft: {
+    flex: 1,
+  },
+  halfRight: {
+    flex: 1,
+  },
+
+  // Senha
+  passwordContainer: {
+    height: 52,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  passwordInput: {
+    flex: 1,
+    fontSize: 15,
+    color: "#1E293B",
+  },
+  eyeButton: {
+    padding: 4,
     justifyContent: "center",
     alignItems: "center",
   },
-  iconBoxActive: {
-    backgroundColor: "#A72730",
-  },
-  iconBoxInactive: {
-    backgroundColor: "#EBF3FA",
-  },
-  checkBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: "#A72730",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#1D3557",
-    marginBottom: 4,
-  },
-  cardDescription: {
-    fontSize: 13.5,
-    color: "#64748B",
-    lineHeight: 18,
-  },
+
+  // ── Rodapé ──
   footer: {
-    marginTop: "auto",
-    paddingTop: 16,
+    marginTop: 8,
   },
   buttonPrimary: {
     width: "100%",
     height: 52,
     backgroundColor: "#1D3557",
-    borderRadius: 14,
+    borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
     shadowColor: "#1D3557",
@@ -295,6 +465,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 6,
     elevation: 3,
+    marginBottom: 4,
   },
   buttonPressed: {
     opacity: 0.9,
@@ -307,12 +478,12 @@ const styles = StyleSheet.create({
   },
   linkButton: {
     alignItems: "center",
-    marginTop: 16,
+    marginTop: 14,
     paddingVertical: 6,
   },
   linkText: {
     color: "#A72730",
-    fontSize: 14.5,
+    fontSize: 15,
     fontWeight: "700",
   },
 });

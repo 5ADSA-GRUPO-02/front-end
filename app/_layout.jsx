@@ -9,7 +9,7 @@ export default function RootLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: "#F4F7FA" },
-          animation: "fade",
+          animation: "slide_from_right",
         }}
       />
     </>

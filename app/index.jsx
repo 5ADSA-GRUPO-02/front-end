@@ -11,19 +11,28 @@ import {
   Platform,
   Image,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import SplashScreen from "../components/SplashScreen";
 import OnboardingScreen from "../components/OnboardingScreen";
-
-
+import StandardModal from "../components/StandardModal";
+import api from "../services/api";
+import { salvarToken, salvarUsuarioId } from "../services/doadorService";
 
 export default function LoginScreen() {
-  const [userType, setUserType] = useState("doador");
+  const [step, setStep] = useState("splash");
+  const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-    const [step, setStep] = useState("splash");
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalTitle, setModalTitle] = useState("");
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState("error");
 
   if (step === "splash") {
     return <SplashScreen onFinish={() => setStep("onboarding")} />;
@@ -33,9 +42,55 @@ export default function LoginScreen() {
     return <OnboardingScreen onFinish={() => setStep("auth")} />;
   }
 
+  const logar = async () => {
+    if (!email.trim() || !password.trim()) {
+      setModalTitle("Campos obrigatórios");
+      setModalMessage("Por favor, preencha o e-mail e a senha para acessar sua conta.");
+      setModalType("error");
+      setModalVisible(true);
+      return;
+    }
 
-  const logar = () => {
-    router.replace("/tab");
+    setLoading(true);
+    try {
+      const response = await api.post("/doador/login", {
+        email: email.trim().toLowerCase(),
+        senha: password,
+      });
+
+      if (response.status === 200 && response.data) {
+        const { access_token, doador } = response.data;
+        if (access_token) {
+          await salvarToken(access_token);
+        }
+        if (doador?.id) {
+          await salvarUsuarioId(doador.id);
+        } else if (response.data.id) {
+          await salvarUsuarioId(response.data.id);
+        }
+        router.replace("/tab");
+      }
+    } catch (error) {
+      const status = error.response?.status;
+      const detail = error.response?.data?.detail;
+      const detailMessage = Array.isArray(detail)
+        ? detail.map((item) => item.msg).filter(Boolean).join(" ")
+        : detail;
+      const msg =
+        typeof detailMessage === "string"
+          ? detailMessage
+          : status === 401
+          ? "E-mail ou senha incorretos."
+          : error.message || "Não foi possível conectar com o servidor.";
+
+      // console.error(`Erro no login (HTTP ${status || "sem resposta"}):`, msg);
+      setModalTitle("Falha no login");
+      setModalMessage(String(msg));
+      setModalType("error");
+      setModalVisible(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const googleLogin = () => {
@@ -66,14 +121,10 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          {/* ── Cabeçalho ── */}
           <View style={styles.headerSection}>
-            <View style={styles.iconCard}>
-              <MaterialCommunityIcons
-                name="heart-pulse"
-                size={46}
-                color="#A72730"
-              />
-            </View>
+            {/* Avatar circular placeholder (como na imagem de referência) */}
+            <View style={styles.avatarPlaceholder} />
 
             <View style={styles.logoRow}>
               <Text style={styles.logoHemo}>Hemo</Text>
@@ -85,43 +136,22 @@ export default function LoginScreen() {
             </Text>
           </View>
 
-          <View style={styles.segmentContainer}>
-            <Pressable
-              style={[
-                styles.segmentButton,
-                userType === "doador" && styles.segmentButtonActive,
-              ]}
-              onPress={() => setUserType("doador")}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  userType === "doador" && styles.segmentTextActive,
-                ]}
-              >
-                Sou Doador
-              </Text>
-            </Pressable>
+          {/* ── Botão principal vermelho "Sou Doador" ── */}
+          <Pressable
+            style={({ pressed }) => [
+              styles.btnDoador,
+              pressed && styles.btnDoadorPressed,
+            ]}
+            // onPress={() => router.push("/cadastro")}
+            accessibilityRole="button"
+            accessibilityLabel="Sou Doador"
+          >
+            <Text style={styles.btnDoadorText}>Sou Doador</Text>
+          </Pressable>
 
-            <Pressable
-              style={[
-                styles.segmentButton,
-                userType === "hemocentro" && styles.segmentButtonActive,
-              ]}
-              onPress={() => setUserType("hemocentro")}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  userType === "hemocentro" && styles.segmentTextActive,
-                ]}
-              >
-                Sou Hemocentro
-              </Text>
-            </Pressable>
-          </View>
-
+          {/* ── Formulário ── */}
           <View style={styles.formSection}>
+            {/* E-mail */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>E-mail</Text>
               <TextInput
@@ -131,26 +161,35 @@ export default function LoginScreen() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
+                value={email}
+                onChangeText={setEmail}
+                accessibilityLabel="Campo de e-mail"
               />
             </View>
 
+            {/* Senha */}
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Senha</Text>
               <View style={styles.passwordContainer}>
                 <TextInput
                   style={styles.passwordInput}
                   placeholder="••••••••"
-                  secureTextEntry={true}
+                  secureTextEntry={!showPassword}
                   placeholderTextColor="#94A3B8"
                   autoCapitalize="none"
                   autoCorrect={false}
+                  value={password}
+                  onChangeText={setPassword}
+                  accessibilityLabel="Campo de senha"
                 />
                 <Pressable
                   hitSlop={12}
                   style={styles.eyeButton}
+                  onPress={() => setShowPassword(!showPassword)}
+                  accessibilityLabel={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 >
                   <MaterialCommunityIcons
-                    name={"eye-outline"}
+                    name={showPassword ? "eye-outline" : "eye-off-outline"}
                     size={22}
                     color="#8E9DAE"
                   />
@@ -158,55 +197,72 @@ export default function LoginScreen() {
               </View>
             </View>
 
+            {/* Esqueceu a senha */}
             <Pressable
               onPress={esqueceuSenha}
               style={styles.forgotPasswordButton}
+              accessibilityRole="button"
             >
               <Text style={styles.forgotPasswordText}>Esqueceu a senha?</Text>
             </Pressable>
 
+            {/* Botão Entrar */}
             <Pressable
               style={({ pressed }) => [
                 styles.buttonPrimary,
                 pressed && styles.buttonPressed,
+                loading && styles.buttonDisabled,
               ]}
               onPress={logar}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel="Entrar"
             >
-              <Text style={styles.buttonPrimaryText}>Entrar</Text>
+              {loading ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <Text style={styles.buttonPrimaryText}>Entrar</Text>
+              )}
             </Pressable>
+
+            {/* Botão Entrar com Google */}
             <Pressable
               style={({ pressed }) => [
                 styles.buttonGoogle,
                 pressed && styles.buttonGooglePressed,
               ]}
               onPress={googleLogin}
+              accessibilityRole="button"
+              accessibilityLabel="Entrar com Google"
             >
               <Image
-                  source={{
-                    uri: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/48px-Google_%22G%22_logo.svg.png",
-                  }}
-                  style={styles.googleIcon}
-                  resizeMode="contain"
-                />
-                <MaterialCommunityIcons
-                  name="google"
-                  size={20}
-                  color="#4285F4"
-                  style={styles.googleIconFallback}
-                />
-              
+                source={{
+                  uri: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/48px-Google_%22G%22_logo.svg.png",
+                }}
+                style={styles.googleIcon}
+                resizeMode="contain"
+              />
               <Text style={styles.buttonGoogleText}>Entrar com Google</Text>
             </Pressable>
           </View>
 
+          {/* ── Rodapé ── */}
           <View style={styles.footerSection}>
             <Text style={styles.footerText}>Não tem uma conta? </Text>
-            <Pressable onPress={() => router.push("/cadastro")}>
+            <Pressable onPress={() => router.push("/cadastro")} accessibilityRole="link">
               <Text style={styles.registerLink}>Criar conta</Text>
             </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <StandardModal
+        visible={modalVisible}
+        title={modalTitle}
+        message={modalMessage}
+        type={modalType}
+        onClose={() => setModalVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -222,35 +278,26 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 24,
-    justifyContent: "space-between",
-    paddingTop: 16,
-    paddingBottom: 20,
+    paddingTop: 24,
+    paddingBottom: 24,
   },
+
+  // ── Cabeçalho ──
   headerSection: {
     alignItems: "center",
-    marginTop: 10,
-    marginBottom: 26,
+    marginBottom: 28,
   },
-  iconCard: {
-    width: 82,
-    height: 82,
-    borderRadius: 24,
-    backgroundColor: "#FCECEF",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 16,
-    borderWidth: 1.5,
-    borderColor: "#FADCE2",
-    shadowColor: "#A72730",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 3,
+  avatarPlaceholder: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: "#E8D0D2",
+    marginBottom: 20,
   },
   logoRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 6,
+    marginBottom: 8,
   },
   logoHemo: {
     fontSize: 32,
@@ -265,42 +312,38 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   slogan: {
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: "500",
     color: "#64748B",
     textAlign: "center",
   },
-  segmentContainer: {
-    flexDirection: "row",
-    backgroundColor: "#E6EDF4",
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 26,
-  },
-  segmentButton: {
-    flex: 1,
-    height: 44,
-    borderRadius: 11,
+
+  // ── Botão Sou Doador ──
+  btnDoador: {
+    width: "100%",
+    height: 52,
+    backgroundColor: "#A72730",
+    borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
-  },
-  segmentButtonActive: {
-    backgroundColor: "#A72730",
+    marginBottom: 28,
     shadowColor: "#A72730",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  segmentText: {
-    fontSize: 14.5,
-    fontWeight: "600",
-    color: "#5A6E85",
+  btnDoadorPressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.98 }],
   },
-  segmentTextActive: {
+  btnDoadorText: {
     color: "#FFFFFF",
+    fontSize: 16,
     fontWeight: "700",
   },
+
+  // ── Formulário ──
   formSection: {
     width: "100%",
   },
@@ -308,15 +351,15 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   inputLabel: {
-    fontSize: 14,
-    fontWeight: "700",
+    fontSize: 13,
+    fontWeight: "600",
     color: "#1E293B",
-    marginBottom: 8,
+    marginBottom: 6,
   },
   textInput: {
     height: 52,
     backgroundColor: "#FFFFFF",
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: "#E2E8F0",
     paddingHorizontal: 16,
@@ -324,14 +367,14 @@ const styles = StyleSheet.create({
     color: "#1E293B",
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
+    shadowOpacity: 0.04,
     shadowRadius: 2,
     elevation: 1,
   },
   passwordContainer: {
     height: 52,
     backgroundColor: "#FFFFFF",
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: "#E2E8F0",
     paddingHorizontal: 16,
@@ -339,7 +382,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
+    shadowOpacity: 0.04,
     shadowRadius: 2,
     elevation: 1,
   },
@@ -355,7 +398,7 @@ const styles = StyleSheet.create({
   },
   forgotPasswordButton: {
     alignSelf: "flex-end",
-    marginTop: 2,
+    marginTop: 4,
     marginBottom: 22,
   },
   forgotPasswordText: {
@@ -363,11 +406,13 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#1D3557",
   },
+
+  // ── Botão Entrar ──
   buttonPrimary: {
     width: "100%",
     height: 52,
     backgroundColor: "#1D3557",
-    borderRadius: 13,
+    borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 12,
@@ -382,11 +427,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
+  buttonPressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.99 }],
+  },
+  buttonDisabled: {
+    opacity: 0.7,
+  },
+
+  // ── Botão Google ──
   buttonGoogle: {
     width: "100%",
     height: 52,
     backgroundColor: "#FFFFFF",
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: "#CBD5E1",
     flexDirection: "row",
@@ -398,32 +452,27 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     elevation: 1,
   },
+  buttonGooglePressed: {
+    backgroundColor: "#F8FAFC",
+    transform: [{ scale: 0.99 }],
+  },
   googleIcon: {
     width: 20,
     height: 20,
     marginRight: 10,
   },
-  googleIconFallback: {
-    marginRight: 10,
-  },
   buttonGoogleText: {
     color: "#1D3557",
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
   },
-  buttonPressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.99 }],
-  },
-  buttonGooglePressed: {
-    backgroundColor: "#F8FAFC",
-    transform: [{ scale: 0.99 }],
-  },
+
+  // ── Rodapé ──
   footerSection: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 28,
+    marginTop: 32,
     marginBottom: 8,
   },
   footerText: {
@@ -437,4 +486,3 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 });
-

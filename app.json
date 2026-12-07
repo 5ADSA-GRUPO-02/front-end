@@ -17,6 +17,7 @@
       "supportsTablet": true
     },
     "android": {
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -34,7 +35,13 @@
         {
           "cameraPermission": "Permita o HemoConnect acessar a câmera para escanear QR codes de doação."
         }
-      ]
+      ],[
+  "expo-audio",
+  {
+    "microphonePermission": "O HemoConnect precisa acessar seu microfone para transcrever suas mensagens de voz.",
+    "recordAudioAndroid": true
+  }
+]
     ]
   }
 }
