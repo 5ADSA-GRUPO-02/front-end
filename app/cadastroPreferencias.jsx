@@ -12,11 +12,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   Switch,
-  Alert,
   Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
+import { useFeedback } from "../contexts/FeedbackContext";
 
 const TOTAL_STEPS = 3;
 const CURRENT_STEP = 3;
@@ -73,6 +73,7 @@ function CheckboxRow({ label, checked, onPress, onLinkPress, linkLabel }) {
 }
 
 export default function CadastroPreferenciasScreen() {
+  const { mostrarFeedback } = useFeedback();
   const params = useLocalSearchParams();
 
   // ── Notificações ──
@@ -147,7 +148,7 @@ export default function CadastroPreferenciasScreen() {
         throw new Error(`Status inesperado: ${response.status}`);
       }
     } catch (error) {
-      console.error("Erro na requisição:", error);
+     // console.error("Erro na requisição:", error);
       let msg = "Não foi possível conectar com o servidor.";
       const detail = error.response?.data?.detail;
 
@@ -168,13 +169,23 @@ export default function CadastroPreferenciasScreen() {
 
   const abrirTermos = () => {
     Linking.openURL("https://hemoconnect.com/termos").catch(() =>
-      Alert.alert("Erro", "Não foi possível abrir os Termos de Uso.")
+      mostrarFeedback({
+        tipo: "erro",
+        titulo: "Erro",
+        mensagem: "Não foi possível abrir os Termos de Uso.",
+        textoBotao: "Entendi",
+      })
     );
   };
 
   const abrirPrivacidade = () => {
     Linking.openURL("https://hemoconnect.com/privacidade").catch(() =>
-      Alert.alert("Erro", "Não foi possível abrir a Política de Privacidade.")
+      mostrarFeedback({
+        tipo: "erro",
+        titulo: "Erro",
+        mensagem: "Não foi possível abrir a Política de Privacidade.",
+        textoBotao: "Entendi",
+      })
     );
   };
 

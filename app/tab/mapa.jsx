@@ -8,7 +8,6 @@ import {
   StatusBar,
   ActivityIndicator,
   Linking,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -16,6 +15,7 @@ import * as Location from "expo-location";
 import MapView, { Marker } from "react-native-maps";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import api from "../../services/api";
+import { useFeedback } from "../../contexts/FeedbackContext";
 
 const abrirGoogleMaps = (latitude, longitude) => {
   const url = `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}&travelmode=driving`;
@@ -60,6 +60,7 @@ function normalizarTexto(valor) {
 }
 
 export default function MapaScreen() {
+  const { mostrarFeedback } = useFeedback();
   const router = useRouter();
   const mapRef = useRef(null);
   const montadoRef = useRef(true);
@@ -212,13 +213,21 @@ export default function MapaScreen() {
     });
   };
 
-  const abrirAgendamento = () => {
-    if (!hemocentroSelecionado?.id) return;
-    router.push({
-      pathname: "/agendarDoacao",
-      params: { hemocentroId: String(hemocentroSelecionado.id) },
-    });
-  };
+ const abrirAgendamento = () => {
+  if (!hemocentroSelecionado?.id) return;
+
+  console.log("HEMOCENTRO ENVIADO:", {
+    id: hemocentroSelecionado.id,
+    nome: hemocentroSelecionado.nome,
+  });
+
+  router.push({
+    pathname: "/agendarDoacao",
+    params: {
+      hemocentroId: String(hemocentroSelecionado.id),
+    },
+  });
+};
 
   const abrirComoChegar = async () => {
     if (
@@ -228,10 +237,12 @@ export default function MapaScreen() {
         hemocentroSelecionado.longitude
       )
     ) {
-      Alert.alert(
-        "Coordenadas indisponíveis",
-        "As coordenadas deste hemocentro não estão disponíveis no momento."
-      );
+      mostrarFeedback({
+        tipo: "alerta",
+        titulo: "Coordenadas indisponíveis",
+        mensagem: "As coordenadas deste hemocentro não estão disponíveis no momento.",
+        textoBotao: "Entendi",
+      });
       return;
     }
 
@@ -242,18 +253,22 @@ export default function MapaScreen() {
     try {
       const podeAbrir = await Linking.canOpenURL(url);
       if (!podeAbrir) {
-        Alert.alert(
-          "Aplicativo não encontrado",
-          "Não foi possível abrir o Google Maps neste dispositivo."
-        );
+        mostrarFeedback({
+          tipo: "alerta",
+          titulo: "Aplicativo não encontrado",
+          mensagem: "Não foi possível abrir o Google Maps neste dispositivo.",
+          textoBotao: "Entendi",
+        });
         return;
       }
       await Linking.openURL(url);
     } catch (error) {
-      Alert.alert(
-        "Erro ao abrir mapa",
-        "Ocorreu um problema ao tentar iniciar a rota no Google Maps."
-      );
+      mostrarFeedback({
+        tipo: "erro",
+        titulo: "Erro ao abrir mapa",
+        mensagem: "Ocorreu um problema ao tentar iniciar a rota no Google Maps.",
+        textoBotao: "Entendi",
+      });
     }
   };
 

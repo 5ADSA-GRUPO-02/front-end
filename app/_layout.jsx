@@ -1,10 +1,16 @@
+
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { FeedbackProvider } from "../contexts/FeedbackContext";
 
 export default function RootLayout() {
   return (
-    <>
-      <StatusBar style="dark" backgroundColor="#F4F7FA" />
+    <FeedbackProvider>
+      <StatusBar
+        style="dark"
+        backgroundColor="#F4F7FA"
+      />
+
       <Stack
         screenOptions={{
           headerShown: false,
@@ -12,6 +18,6 @@ export default function RootLayout() {
           animation: "slide_from_right",
         }}
       />
-    </>
+    </FeedbackProvider>
   );
 }

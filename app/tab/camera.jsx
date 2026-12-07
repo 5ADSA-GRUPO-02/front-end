@@ -6,7 +6,6 @@ import {
   Text,
   View,
   Pressable,
-  Alert,
   StatusBar,
   LogBox,
   Modal,
@@ -26,12 +25,14 @@ import {
   registrarDoacao,
   obterHemocentros,
 } from "../../services/doadorService";
+import { useFeedback } from "../../contexts/FeedbackContext";
 
 LogBox.ignoreLogs([
   "The <CameraView> component does not support children",
 ]);
 
 export default function CameraScreen() {
+  const { mostrarFeedback } = useFeedback();
   const [permission, requestPermission] = useCameraPermissions();
 
   const [facing, setFacing] = useState("back");
@@ -97,10 +98,12 @@ const hemocentrosFiltrados = useMemo(() => {
       } catch (error) {
         console.error("Erro ao carregar hemocentros:", error);
 
-        Alert.alert(
-          "Erro",
-          "Não foi possível carregar os hemocentros."
-        );
+        mostrarFeedback({
+          tipo: "erro",
+          titulo: "Erro",
+          mensagem: "Não foi possível carregar os hemocentros.",
+          textoBotao: "Entendi",
+        });
       } finally {
         setCarregandoHemocentros(false);
       }
@@ -118,36 +121,44 @@ const hemocentrosFiltrados = useMemo(() => {
 
     try {
       if (!resultadoOcr?.dados) {
-        Alert.alert(
-          "Atenção",
-          "Nenhum comprovante foi processado."
-        );
+        mostrarFeedback({
+          tipo: "alerta",
+          titulo: "Atenção",
+          mensagem: "Nenhum comprovante foi processado.",
+          textoBotao: "Entendi",
+        });
         return;
       }
 
       const dadosOCR = resultadoOcr.dados;
 
       if (!dadosOCR.comprovante_valido) {
-        Alert.alert(
-          "Revisão necessária",
-          "O comprovante não foi identificado como válido. Verifique as informações antes de continuar."
-        );
+        mostrarFeedback({
+          tipo: "alerta",
+          titulo: "Revisão necessária",
+          mensagem: "O comprovante não foi identificado como válido. Verifique as informações antes de continuar.",
+          textoBotao: "Entendi",
+        });
         return;
       }
 
       if (!hemocentroSelecionado) {
-        Alert.alert(
-          "Atenção",
-          "Selecione o hemocentro da doação."
-        );
+        mostrarFeedback({
+          tipo: "alerta",
+          titulo: "Atenção",
+          mensagem: "Selecione o hemocentro da doação.",
+          textoBotao: "Entendi",
+        });
         return;
       }
 
       if (!dadosOCR.data_doacao) {
-        Alert.alert(
-          "Data não identificada",
-          "Não foi possível identificar a data da doação."
-        );
+        mostrarFeedback({
+          tipo: "alerta",
+          titulo: "Data não identificada",
+          mensagem: "Não foi possível identificar a data da doação.",
+          textoBotao: "Entendi",
+        });
         return;
       }
 
@@ -157,10 +168,12 @@ const hemocentrosFiltrados = useMemo(() => {
       const formatoISO = /^\d{4}-\d{2}-\d{2}$/;
 
       if (!formatoISO.test(dataDoacao)) {
-        Alert.alert(
-          "Data inválida",
-          "A data extraída pelo OCR precisa estar no formato AAAA-MM-DD. Verifique o comprovante."
-        );
+        mostrarFeedback({
+          tipo: "alerta",
+          titulo: "Data inválida",
+          mensagem: "A data extraída pelo OCR precisa estar no formato AAAA-MM-DD. Verifique o comprovante.",
+          textoBotao: "Entendi",
+        });
         return;
       }
 
@@ -174,10 +187,12 @@ const hemocentrosFiltrados = useMemo(() => {
         dataValidada.getMonth() !== mes - 1 ||
         dataValidada.getDate() !== dia
       ) {
-        Alert.alert(
-          "Data inválida",
-          "A data identificada no comprovante não é válida."
-        );
+        mostrarFeedback({
+          tipo: "alerta",
+          titulo: "Data inválida",
+          mensagem: "A data identificada no comprovante não é válida.",
+          textoBotao: "Entendi",
+        });
         return;
       }
 
@@ -195,27 +210,27 @@ const hemocentrosFiltrados = useMemo(() => {
 
       console.log("Doação registrada:", resposta);
 
-      Alert.alert(
-        "Registro realizado!",
-        `Sua doação foi enviada para validação.\n\nStatus: ${resposta.status}`,
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              setResultadoOcr(null);
-              setHemocentroSelecionado(null);
-            },
-          },
-        ]
-      );
+      mostrarFeedback({
+        tipo: "sucesso",
+        titulo: "Registro realizado!",
+        mensagem: `Sua doação foi enviada para validação.\n\nStatus: ${resposta.status}`,
+        textoBotao: "OK",
+        onConfirm: () => {
+          setResultadoOcr(null);
+          setHemocentroSelecionado(null);
+        },
+      });
     } catch (error) {
       console.error("Erro ao salvar doação:", error);
 
-      Alert.alert(
-        "Erro ao registrar",
-        error.message ||
-          "Não foi possível registrar sua doação."
-      );
+      mostrarFeedback({
+        tipo: "erro",
+        titulo: "Erro ao registrar",
+        mensagem:
+          error.message ||
+          "Não foi possível registrar sua doação.",
+        textoBotao: "Entendi",
+      });
     } finally {
       setSalvandoDoacao(false);
     }
@@ -336,11 +351,14 @@ const hemocentrosFiltrados = useMemo(() => {
     } catch (error) {
       console.error("Erro no OCR:", error);
 
-      Alert.alert(
-        "Erro na Análise",
-        error.message ||
-          "Falha ao analisar o comprovante com IA."
-      );
+      mostrarFeedback({
+        tipo: "erro",
+        titulo: "Erro na Análise",
+        mensagem:
+          error.message ||
+          "Falha ao analisar o comprovante com IA.",
+        textoBotao: "Entendi",
+      });
     } finally {
       setProcessandoOcr(false);
     }

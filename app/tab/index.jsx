@@ -8,7 +8,6 @@ import {
   StatusBar,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,9 +23,11 @@ import {
   confirmarParticipacaoCampanha,
   cancelarParticipacaoCampanha,
 } from "../../services/doadorService";
+import { useFeedback } from "../../contexts/FeedbackContext";
 
 
 export default function HomeScreen() {
+  const { mostrarFeedback } = useFeedback();
   const router = useRouter();
 
   const [doador, setDoador] = useState(null);
@@ -166,17 +167,21 @@ const handleParticipacaoCampanha = async (campanha) => {
     if (jaConfirmada) {
       await cancelarParticipacaoCampanha(campanha.id);
 
-      Alert.alert(
-        "Participação cancelada",
-        "Sua participação nesta campanha foi cancelada."
-      );
+      mostrarFeedback({
+        tipo: "alerta",
+        titulo: "Participação cancelada",
+        mensagem: "Sua participação nesta campanha foi cancelada.",
+        textoBotao: "Entendi",
+      });
     } else {
       await confirmarParticipacaoCampanha(campanha.id);
 
-      Alert.alert(
-        "Participação confirmada!",
-        "Sua participação nesta campanha foi registrada com sucesso."
-      );
+      mostrarFeedback({
+        tipo: "sucesso",
+        titulo: "Participação confirmada!",
+        mensagem: "Sua participação nesta campanha foi registrada com sucesso.",
+        textoBotao: "Concluir",
+      });
     }
 
     // Atualiza a lista para refletir o estado salvo no backend.
@@ -188,11 +193,14 @@ const handleParticipacaoCampanha = async (campanha) => {
         : []
     );
   } catch (error) {
-    Alert.alert(
-      "Não foi possível concluir",
-      error.response?.data?.detail ||
-        "Ocorreu um erro ao atualizar sua participação. Tente novamente."
-    );
+    mostrarFeedback({
+      tipo: "erro",
+      titulo: "Não foi possível concluir",
+      mensagem:
+        error.response?.data?.detail ||
+        "Ocorreu um erro ao atualizar sua participação. Tente novamente.",
+      textoBotao: "Entendi",
+    });
   } finally {
     setProcessandoCampanhaId(null);
   }

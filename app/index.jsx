@@ -10,7 +10,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
-  Alert,
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -21,8 +20,10 @@ import OnboardingScreen from "../components/OnboardingScreen";
 import StandardModal from "../components/StandardModal";
 import api from "../services/api";
 import { salvarToken, salvarUsuarioId } from "../services/doadorService";
+import { useFeedback } from "../contexts/FeedbackContext";
 
 export default function LoginScreen() {
+  const { mostrarFeedback } = useFeedback();
   const [step, setStep] = useState("splash");
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -94,18 +95,22 @@ export default function LoginScreen() {
   };
 
   const googleLogin = () => {
-    Alert.alert(
-      "Google Login",
-      "Autenticação com Google conectando...",
-      [{ text: "OK", onPress: () => router.replace("/tab") }]
-    );
+    mostrarFeedback({
+      tipo: "sucesso",
+      titulo: "Google Login",
+      mensagem: "Autenticação com Google conectando...",
+      textoBotao: "OK",
+      onConfirm: () => router.replace("/tab"),
+    });
   };
 
   const esqueceuSenha = () => {
-    Alert.alert(
-      "Recuperar Senha",
-      "Enviaremos um link de recuperação para seu e-mail cadastrado."
-    );
+    mostrarFeedback({
+      tipo: "alerta",
+      titulo: "Recuperar Senha",
+      mensagem: "Enviaremos um link de recuperação para seu e-mail cadastrado.",
+      textoBotao: "Entendi",
+    });
   };
 
   return (

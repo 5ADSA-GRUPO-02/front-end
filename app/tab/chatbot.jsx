@@ -11,7 +11,6 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
   ActivityIndicator,
   Animated,
   Easing,
@@ -31,8 +30,11 @@ import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
 } from "expo-audio";
+import { useFeedback } from "../../contexts/FeedbackContext";
+
 
 export default function ChatbotScreen() {
+  const { mostrarFeedback } = useFeedback();
   const [mensagem, setMensagem] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [gravando, setGravando] = useState(false);
@@ -271,16 +273,21 @@ export default function ChatbotScreen() {
         );
 
       } catch (error) {
-        console.error(
-          "Erro no processamento do áudio:",
-          error
-        );
+  mostrarFeedback({
+    tipo: "erro",
+    titulo: "Falha na transcrição",
+    mensagem: error.message,
+    textoBotao: "Entendi",
+  });
 
-        Alert.alert(
-          "Erro no áudio",
-          error.message ||
-            "Não foi possível processar sua gravação."
-        );
+        mostrarFeedback({
+          tipo: "erro",
+          titulo: "Erro no áudio",
+          mensagem:
+            error.message ||
+            "Não foi possível processar sua gravação.",
+          textoBotao: "Entendi",
+        });
 
         setCarregando(false);
 
@@ -300,10 +307,12 @@ export default function ChatbotScreen() {
         await requestRecordingPermissionsAsync();
 
       if (!permissao.granted) {
-        Alert.alert(
-          "Permissão necessária",
-          "Permita o acesso ao microfone para utilizar a transcrição por voz."
-        );
+        mostrarFeedback({
+          tipo: "alerta",
+          titulo: "Permissão necessária",
+          mensagem: "Permita o acesso ao microfone para utilizar a transcrição por voz.",
+          textoBotao: "Entendi",
+        });
 
         return;
       }
@@ -335,10 +344,12 @@ export default function ChatbotScreen() {
         error
       );
 
-      Alert.alert(
-        "Erro ao gravar",
-        "Não foi possível iniciar o microfone. Verifique as permissões."
-      );
+      mostrarFeedback({
+        tipo: "erro",
+        titulo: "Erro ao gravar",
+        mensagem: "Não foi possível iniciar o microfone. Verifique as permissões.",
+        textoBotao: "Entendi",
+      });
 
       if (stream.isStreaming) {
         stream.stop();

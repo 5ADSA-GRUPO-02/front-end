@@ -9,15 +9,16 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useFeedback } from "../contexts/FeedbackContext";
 
 const TOTAL_STEPS = 3;
 
 export default function CadastroScreen() {
+  const { mostrarFeedback } = useFeedback();
   const [currentStep] = useState(1);
 
   // Dados pessoais
@@ -34,17 +35,32 @@ export default function CadastroScreen() {
 
   const handleContinuar = () => {
     if (!nomeCompleto.trim() || !dataNascimento.trim() || !cpf.trim() || !telefone.trim() || !email.trim() || !senha.trim()) {
-      Alert.alert("Campos obrigatórios", "Por favor, preencha todos os campos obrigatórios para continuar.");
+      mostrarFeedback({
+        tipo: "alerta",
+        titulo: "Campos obrigatórios",
+        mensagem: "Por favor, preencha todos os campos obrigatórios para continuar.",
+        textoBotao: "Entendi",
+      });
       return;
     }
 
     if (senha.length < 8) {
-      Alert.alert("Senha curta", "A senha deve conter no mínimo 8 caracteres.");
+      mostrarFeedback({
+        tipo: "alerta",
+        titulo: "Senha curta",
+        mensagem: "A senha deve conter no mínimo 8 caracteres.",
+        textoBotao: "Entendi",
+      });
       return;
     }
 
     if (senha !== confirmarSenha) {
-      Alert.alert("Senhas divergentes", "A confirmação de senha precisa ser igual à senha digitada.");
+      mostrarFeedback({
+        tipo: "alerta",
+        titulo: "Senhas divergentes",
+        mensagem: "A confirmação de senha precisa ser igual à senha digitada.",
+        textoBotao: "Entendi",
+      });
       return;
     }
 

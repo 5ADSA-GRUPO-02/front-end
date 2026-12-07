@@ -1,22 +1,26 @@
-import api from './api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const USER_ID_KEY = '@hemoconnect:userId';
-const TOKEN_KEY = '@hemoconnect:token';
+import api from "./api";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const USER_ID_KEY = "@hemoconnect:userId";
+const TOKEN_KEY = "@hemoconnect:token";
+
+// ========================================
+// SESSÃO E ARMAZENAMENTO
+// ========================================
 
 export async function salvarToken(token) {
   try {
     await AsyncStorage.setItem(TOKEN_KEY, String(token));
-  } catch (error) {
-    console.error('Erro ao salvar token no AsyncStorage:', error);
+  } catch {
+    // Falha no armazenamento tratada sem exibir log.
   }
 }
 
 export async function obterToken() {
   try {
     return await AsyncStorage.getItem(TOKEN_KEY);
-  } catch (error) {
-    console.error('Erro ao obter token do AsyncStorage:', error);
+  } catch {
     return null;
   }
 }
@@ -24,62 +28,73 @@ export async function obterToken() {
 export async function removerSessao() {
   try {
     await AsyncStorage.multiRemove([TOKEN_KEY, USER_ID_KEY]);
-  } catch (error) {
-    console.error('Erro ao limpar sessão:', error);
+  } catch {
+    // Falha no armazenamento tratada sem exibir log.
   }
 }
 
 export async function salvarUsuarioId(id) {
   try {
     await AsyncStorage.setItem(USER_ID_KEY, String(id));
-  } catch (error) {
-    console.error('Erro ao salvar userId no AsyncStorage:', error);
+  } catch {
+    // Falha no armazenamento tratada sem exibir log.
   }
 }
 
 export async function obterUsuarioId() {
   try {
     return await AsyncStorage.getItem(USER_ID_KEY);
-  } catch (error) {
-    console.error('Erro ao obter userId do AsyncStorage:', error);
+  } catch {
     return null;
   }
 }
+
+// ========================================
+// DADOS DO DOADOR
+// ========================================
 
 export async function obterDoadorAtual() {
   try {
     // 1. Tenta buscar pela rota autenticada com token JWT
     const token = await obterToken();
+
     if (token) {
       try {
-        const respMe = await api.get('/doador/me');
+        const respMe = await api.get("/doador/me");
+
         if (respMe.data) {
-          if (respMe.data.id) await salvarUsuarioId(respMe.data.id);
+          if (respMe.data.id) {
+            await salvarUsuarioId(respMe.data.id);
+          }
+
           return respMe.data;
         }
       } catch {
-        // Se o token expirou ou falhou, continua com fallback por ID
+        // Se o token falhar, continua com fallback por ID.
       }
     }
 
     // 2. Fallback buscando por ID
     const id = await obterUsuarioId();
+
     if (id) {
       const resp = await api.get(`/doador/perfil/${id}`);
       return resp.data;
     }
 
     // 3. Fallback buscando o mais recente cadastrado
-    const respUltimo = await api.get('/doador/ultimo');
+    const respUltimo = await api.get("/doador/ultimo");
+
     if (respUltimo.data?.id) {
       await salvarUsuarioId(respUltimo.data.id);
     }
+
     return respUltimo.data;
-  } catch (error) {
-    console.error('Erro ao buscar dados do doador:', error);
+
+  } catch {
     // Tenta fallback para o último doador
     try {
-      const resp = await api.get('/doador/ultimo');
+      const resp = await api.get("/doador/ultimo");
       return resp.data;
     } catch {
       return null;
@@ -91,27 +106,34 @@ export async function obterAptidaoDoador(doadorId) {
   try {
     const resp = await api.get(`/doador/aptidao/${doadorId}`);
     return resp.data;
-  } catch (error) {
-    console.error('Erro ao buscar aptidão do doador:', error);
+  } catch {
     return null;
   }
 }
 
 export async function obterHistoricoDoacoes(doadorId) {
   try {
-    const resp = await api.get(`/doador/historico-doacoes/${doadorId}`);
+    const resp = await api.get(
+      `/doador/historico-doacoes/${doadorId}`
+    );
+
     return resp.data || [];
-  } catch (error) {
-    console.error('Erro ao buscar histórico de doações:', error);
+  } catch {
     return [];
   }
 }
 
-export async function obterAlertasRadar(latitude = null, longitude = null) {
+// ========================================
+// RADAR INTELIGENTE
+// ========================================
+
+export async function obterAlertasRadar(
+  latitude = null,
+  longitude = null
+) {
   try {
     const params = {};
 
-    // Envia as coordenadas somente quando ambas forem válidas.
     if (
       typeof latitude === "number" &&
       typeof longitude === "number" &&
@@ -127,15 +149,15 @@ export async function obterAlertasRadar(latitude = null, longitude = null) {
     });
 
     return Array.isArray(resp.data) ? resp.data : [];
-  } catch (error) {
-    console.error(
-      "Erro ao buscar alertas do radar:",
-      error.response?.data || error.message
-    );
 
+  } catch {
     return [];
   }
 }
+
+// ========================================
+// CAMPANHAS
+// ========================================
 
 export async function obterCampanhasAtivas() {
   const normalizarCampanhas = (data) => {
@@ -143,91 +165,93 @@ export async function obterCampanhasAtivas() {
     if (Array.isArray(data?.campanhas)) return data.campanhas;
     if (Array.isArray(data?.items)) return data.items;
     if (Array.isArray(data?.data)) return data.data;
-    if (data && typeof data === "object" && data.id) return [data];
+    if (data && typeof data === "object" && data.id) {
+      return [data];
+    }
+
     return [];
   };
 
   try {
-    const resp = await api.get('/doador/campanhas-ativas');
+    const resp = await api.get("/doador/campanhas-ativas");
     return normalizarCampanhas(resp.data);
-  } catch (error) {
-    console.error('Erro ao buscar campanhas ativas:', error);
+  } catch {
     return [];
   }
 }
+
 export async function confirmarParticipacaoCampanha(campanhaId) {
-  try {
-    const resp = await api.post(
-      `/doador/campanhas/${campanhaId}/participar`
-    );
+  const resp = await api.post(
+    `/doador/campanhas/${campanhaId}/participar`
+  );
 
-    return resp.data;
-  } catch (error) {
-    console.error(
-      'Erro ao confirmar participação:',
-      error.response?.data || error.message
-    );
-
-    throw error;
-  }
+  return resp.data;
 }
 
 export async function cancelarParticipacaoCampanha(campanhaId) {
-  try {
-    const resp = await api.delete(
-      `/doador/campanhas/${campanhaId}/participar`
-    );
+  const resp = await api.delete(
+    `/doador/campanhas/${campanhaId}/participar`
+  );
 
-    return resp.data;
-  } catch (error) {
-    console.error(
-      'Erro ao cancelar participação:',
-      error.response?.data || error.message
-    );
-
-    throw error;
-  }
+  return resp.data;
 }
+
+// ========================================
+// HEMOCENTROS
+// ========================================
 
 export async function obterHemocentros() {
   try {
-    const resp = await api.get('/doador/hemocentros');
+    const resp = await api.get("/doador/hemocentros");
     return resp.data || [];
-  } catch (error) {
-    console.error('Erro ao buscar hemocentros:', error);
+  } catch {
     return [];
   }
 }
 
+// ========================================
+// AGENDAMENTOS
+// ========================================
+
 export async function criarAgendamento(payload) {
-  try {
-    const resp = await api.post('/doador/agendamentos', payload);
-    return resp.data;
-  } catch (error) {
-    console.error('Erro ao criar agendamento:', error);
-    throw error;
-  }
+  const resp = await api.post(
+    "/doador/agendamentos",
+    payload
+  );
+
+  return resp.data;
 }
+
+// ========================================
+// REGISTRO DE DOAÇÃO
+// ========================================
 
 export async function registrarDoacao(payload) {
   try {
     const resp = await api.post(
-      '/doador/doacoes/registrar',
+      "/doador/doacoes/registrar",
       payload
     );
 
     return resp.data;
 
   } catch (error) {
-    console.error(
-      'Erro ao registrar doação:',
-      error.response?.data || error.message
-    );
-
     const mensagem =
       error.response?.data?.detail ||
-      'Não foi possível registrar sua doação.';
+      "Não foi possível registrar sua doação.";
 
     throw new Error(mensagem);
   }
+}
+
+// ========================================
+// INTELIGÊNCIA HEMOCONNECT
+// ========================================
+
+export async function obterInsightsRede() {
+  const resp = await api.get("/doador/insights", {
+    timeout: 45000,
+  });
+
+  return resp.data;
 }

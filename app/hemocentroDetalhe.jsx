@@ -90,7 +90,7 @@ export default function HemocentroDetalheScreen() {
 
   if (!hemocentro) {
     return (
-      <SafeAreaView style={styles.container} edges={["top"]}>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>Hemocentro não encontrado.</Text>
           <Pressable onPress={() => router.back()} style={styles.backLink}>
@@ -126,7 +126,10 @@ export default function HemocentroDetalheScreen() {
   const estoqueCritico = estoque.find((e) => e.status_estoque === "Crítico");
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView
+  style={styles.container}
+  edges={["top", "bottom"]}
+>
       <StatusBar barStyle="light-content" backgroundColor="#1D3557" />
 
       <ScrollView
@@ -269,7 +272,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F4F7FA",
   },
   scrollContent: {
-    paddingBottom: 32,
+    paddingBottom: 70,
   },
   errorContainer: {
     flex: 1,

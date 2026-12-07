@@ -48,6 +48,15 @@ export default function TabRotas(){
                 }}
             />
             <Tabs.Screen
+    name="insights"
+    options={{
+        title: 'Insights',
+        tabBarIcon: ({ color, size }) => (
+            <Ionicons name="analytics-outline" size={size} color={color} />
+        ),
+    }}
+/>
+            <Tabs.Screen
                 name="perfil"
                 options={{
                     title: 'Perfil',

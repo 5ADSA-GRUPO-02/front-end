@@ -10,11 +10,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useFeedback } from "../contexts/FeedbackContext";
 
 const TOTAL_STEPS = 3;
 const CURRENT_STEP = 2;
@@ -22,6 +22,7 @@ const CURRENT_STEP = 2;
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "N/A"];
 
 export default function CadastroDoadorScreen() {
+  const { mostrarFeedback } = useFeedback();
   const paramsPasso1 = useLocalSearchParams();
 
   // ── Saúde ──
@@ -54,7 +55,12 @@ export default function CadastroDoadorScreen() {
       const data = await response.json();
 
       if (data.erro) {
-        Alert.alert("CEP não encontrado", "Verifique o CEP digitado e tente novamente.");
+        mostrarFeedback({
+          tipo: "alerta",
+          titulo: "CEP não encontrado",
+          mensagem: "Verifique o CEP digitado e tente novamente.",
+          textoBotao: "Entendi",
+        });
         setRua("");
         setBairro("");
         setCidade("");
@@ -68,7 +74,12 @@ export default function CadastroDoadorScreen() {
         setTimeout(() => numeroRef.current?.focus(), 300);
       }
     } catch {
-      Alert.alert("Erro de conexão", "Não foi possível buscar o CEP. Verifique sua conexão.");
+      mostrarFeedback({
+        tipo: "erro",
+        titulo: "Erro de conexão",
+        mensagem: "Não foi possível buscar o CEP. Verifique sua conexão.",
+        textoBotao: "Entendi",
+      });
     } finally {
       setLoadingCep(false);
     }
@@ -96,12 +107,22 @@ export default function CadastroDoadorScreen() {
 
   const handleContinuar = () => {
     if (!tipoSanguineo) {
-      Alert.alert("Tipo Sanguíneo", "Por favor, selecione seu tipo sanguíneo.");
+      mostrarFeedback({
+        tipo: "alerta",
+        titulo: "Tipo Sanguíneo",
+        mensagem: "Por favor, selecione seu tipo sanguíneo.",
+        textoBotao: "Entendi",
+      });
       return;
     }
 
     if (!cep.trim()) {
-      Alert.alert("CEP obrigatório", "Por favor, informe seu CEP.");
+      mostrarFeedback({
+        tipo: "alerta",
+        titulo: "CEP obrigatório",
+        mensagem: "Por favor, informe seu CEP.",
+        textoBotao: "Entendi",
+      });
       return;
     }
 
